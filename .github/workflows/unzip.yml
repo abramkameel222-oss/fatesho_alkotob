@@ -1,0 +1,21 @@
+name: Unzip site
+on:
+  push:
+    paths: ["fatteshou-alkutub.zip"]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and commit
+        run: |
+          unzip -o fatteshou-alkutub.zip
+          rsync -a fatteshou-alkutub/ ./
+          rm -rf fatteshou-alkutub fatteshou-alkutub.zip
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add Fatteshou Alkutub site files"
+          git push
