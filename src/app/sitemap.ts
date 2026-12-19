@@ -5,4 +5,4 @@ export default async function sitemap(){const base=process.env.NEXT_PUBLIC_SITE_
  const cats=await q("SELECT slug FROM categories WHERE archived=0") as any[];
  return [{url:base},{url:base+"/books"},{url:base+"/categories"},
   ...cats.map(c=>({url:`${base}/category/${encodeURIComponent(c.slug)}`})),
-  ...books.map(b=>({url:`${base}/book/${encodeURIComponent(b.slug)}`,lastModified:b.updated_at?new Date(String(b.updated_at).replace(" ","T")).toISOString():undefined}))]}
+  ...books.map(b=>({url:`${base}/book/${encodeURIComponent(b.slug)}`,lastModified:b.updated_at?String(b.updated_at).slice(0,10):undefined}))]}
