@@ -6,6 +6,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return <html lang="ar" dir="rtl"><head>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#4A2E1F" />
+    <meta name="google-site-verification" content="1tCaQprfZVfMSO0RdiYk--GkVS19rLhivmLUkEj7BBE" />
     <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')" }} />
   </head><body>
     <header className="bg-[#4A2E1F] text-[#FBF6EC] sticky top-0 z-30 shadow">
