@@ -69,7 +69,7 @@ async function rawQuery(sql: string, params: any[] = []): Promise<Row[]> {
       pgPool = new Pool({
         connectionString: process.env.DATABASE_URL,
         ssl: { rejectUnauthorized: false }, // Supabase يفرض SSL
-        max: 5,
+        max: 1,        idleTimeoutMillis: 10000,
       });
     }
     const res = await pgPool.query(toPg(sql), params.map(p => (p === undefined ? null : p)));
