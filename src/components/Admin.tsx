@@ -79,7 +79,7 @@ export default function Admin() {
       </form>
       <table><thead><tr><th>العنوان</th><th>المؤلف</th><th>الحالة</th><th>قراءة/تحميل</th><th>إجراءات</th></tr></thead>
       <tbody>{data.books.map((b: any) => <tr key={b.id}><td>{b.title}</td><td>{b.author_name}</td><td>{b.status}</td><td>{b.reads}/{b.downloads}</td>
-        <td className="flex gap-1"><button className="btn2" onClick={() => setBook({ ...b, category_ids: [] })}>تعديل</button>
+        <td className="flex gap-1"><button className="btn2" onClick={() => setBook({ ...b, category_ids: b.category_ids || [] })}>تعديل</button>
         <button className="btn2" onClick={() => act(() => post("/api/admin/books", { ...b, status: "archived" }))}>أرشفة</button>
         <button className="btn2" onClick={() => confirm("حذف نهائي؟") && act(() => post("/api/admin/books", { action: "delete", id: b.id }))}>حذف</button></td></tr>)}</tbody></table>
     </div>}

@@ -2,7 +2,13 @@ import {q,one} from "@/lib/db"; import {currentAdmin} from "@/lib/auth";
 export async function GET(){
  const admin=await currentAdmin(); if(!admin) return Response.json({error:"unauthorized"},{status:401});
  const all=async(t:string,o="id DESC")=>await q(`SELECT * FROM ${t} ORDER BY ${o}`);
- return Response.json({admin:{email:admin.email,role:admin.role},books:await all("books"),categories:await all("categories","sort"),
+ // تصنيفات كل كتاب مع صفوف الكتب، حتى يحتفظ فورم التعديل بها بدل ما يمسحها
+ const books=(await all("books")) as any[];
+ const bc=(await q("SELECT book_id,category_id FROM book_categories")) as any[];
+ const catMap:Record<string,number[]>={};
+ for(const r of bc){ (catMap[String(r.book_id)] ||= []).push(r.category_id); }
+ for(const b of books){ b.category_ids = catMap[String(b.id)] || []; }
+ return Response.json({admin:{email:admin.email,role:admin.role},books,categories:await all("categories","sort"),
   quotes:await all("quotes"),comments:await all("ratings"),reports:await all("reports"),sections:await all("homepage_sections","sort"),
   ads:await all("ad_placements"),messages:await all("contact_messages"),audit:await all("audit_logs"),
   settings:Object.fromEntries((await q("SELECT * FROM site_settings") as any[]).map(r=>[r.key,r.value])),
