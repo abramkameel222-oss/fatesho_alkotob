@@ -46,8 +46,10 @@ export default async function Page({ params }: { params: Promise<any> }) {
         </div>
         {book.tags.length > 0 && <p className="mt-3">الكلمات المفتاحية: {book.tags.join("، ")}</p>}
         <div className="flex gap-3 mt-6 flex-wrap">
-          <Link className="btn text-lg" href={`/read/${book.slug}`}>اقرأ الآن</Link>
-          <a className="btn2 text-lg" href={`/api/download/${book.id}`}>تحميل PDF</a>
+          {book.pdf ? <>
+            <Link className="btn text-lg" href={`/read/${book.slug}`}>اقرأ الآن</Link>
+            <a className="btn2 text-lg" href={`/api/download/${book.id}`}>تحميل PDF</a>
+          </> : <div className="card p-4 leading-8">هذه صفحة تعريفية بالكتاب فقط. الكتاب محمي بحقوق النشر، ولا تتوفر هنا نسخة للقراءة أو التحميل.</div>}
           <FavoriteButton slug={book.slug} />
         </div>
         <div className="mt-4"><ShareButtons title={book.title} /></div>
