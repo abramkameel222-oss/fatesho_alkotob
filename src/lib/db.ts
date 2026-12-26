@@ -307,6 +307,17 @@ export async function storeFileDb(name: string, buf: Buffer, contentType: string
   await run("INSERT INTO book_files(id,name,mime,size,data) VALUES(?,?,?,?,?)", [id, name, contentType, buf.length, buf]);
   return `/api/files/db/${id}`;
 }
+export async function fileInit(name: string, mime: string, size: number): Promise<string> {
+  const id = crypto.randomUUID();
+  await run("INSERT INTO book_files(id,name,mime,size,data) VALUES(?,?,?,?,?)", [id, name, mime, size, Buffer.alloc(0)]);
+  return id;
+}
+export async function fileAppend(id: string, chunk: Buffer): Promise<void> {
+  await run("UPDATE book_files SET data = data || ? WHERE id=?", [chunk, id]);
+}
+export async function fileDelete(id: string): Promise<void> {
+  await run("DELETE FROM book_files WHERE id=?", [id]);
+}
 export async function storeFile(kind: string, name: string, buf: Buffer, contentType: string): Promise<string> {
   if (usingSupabaseStorage) {
     const bucket = kind === "cover" ? "covers" : "book-files";
