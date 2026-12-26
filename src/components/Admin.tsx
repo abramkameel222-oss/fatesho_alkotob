@@ -50,7 +50,7 @@ export default function Admin() {
       }
       const fin = await post("/api/admin/upload/finish", { id: init.id });
       setPct(null);
-      setBook({ ...book, [field]: fin.url, ...(field === "pdf" ? { pdf_size: fin.size } : {}) });
+      setBook(prev => ({ ...prev, [field]: fin.url, ...(field === "pdf" ? { pdf_size: fin.size } : {}) }));
       setMsg(`تم رفع «${file.name}» — ${(file.size / 1048576).toFixed(2)} ميجا`);
     } catch (e: any) {
       setPct(null);
