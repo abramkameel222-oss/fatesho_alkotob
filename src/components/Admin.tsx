@@ -1,9 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
+// نقرأ النص أولًا ثم نحاول فكّه كـJSON: ردود الأخطاء من الاستضافة نص عادي وليست JSON
+async function readBody(r: Response) {
+  const text = await r.text().catch(() => "");
+  try { return JSON.parse(text); } catch { return { error: text.trim().slice(0, 300) || `خطأ ${r.status}` }; }
+}
 async function post(url: string, body: any) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || "خطأ");
+  const d = await readBody(r);
+  if (!r.ok) throw new Error(d.error || `خطأ ${r.status}`);
   return d;
 }
 export default function Admin() {
@@ -12,6 +17,7 @@ export default function Admin() {
   const [msg, setMsg] = useState("");
   const [book, setBook] = useState<any>({ status: "draft", rights_status: "pending", language: "العربية", comments_enabled: 1 });
   const [importResult, setImportResult] = useState<any>(null);
+  const [pct, setPct] = useState<number | null>(null);
   const load = () => fetch("/api/admin/data").then(r => r.ok ? r.json() : null).then(setData).catch(() => setData(null));
   useEffect(() => { load(); }, []);
   if (!data) return <div className="max-w-md mx-auto px-4 py-16">
@@ -29,10 +35,27 @@ export default function Admin() {
   const tabs: [string, string][] = [["stats","الإحصائيات"],["books","الكتب"],["categories","التصنيفات"],["sections","الصفحة الرئيسية"],["quotes","الاقتباسات"],["comments","التعليقات"],["reports","البلاغات"],["pages","الصفحات"],["ads","الإعلانات"],["import","استيراد بالجملة"],["messages","الرسائل"],["admins","المديرون"],["audit","سجل العمليات"]];
   const act = async (fn: () => Promise<any>) => { try { await fn(); setMsg("تم الحفظ"); load(); } catch (e: any) { setMsg(e.message); } };
   async function upload(file: File, kind: string, field: string) {
-    const fd = new FormData(); fd.append("file", file); fd.append("kind", kind);
-    const r = await fetch("/api/admin/upload", { method: "POST", body: fd });
-    const d = await r.json(); if (!r.ok) { setMsg(d.error); return; }
-    setBook({ ...book, [field]: d.url, ...(field === "pdf" ? { pdf_size: d.size } : {}) }); setMsg("تم الرفع");
+    // الرفع على أجزاء 3 ميجا: حد حجم الطلب على الاستضافة ~4.5 ميجا، فالملفات الكبيرة تتقسم
+    const CHUNK = 3 * 1024 * 1024;
+    setMsg(""); setPct(0);
+    try {
+      const init = await post("/api/admin/upload/init", { name: file.name, mime: file.type || "application/octet-stream", size: file.size, kind });
+      let sent = 0;
+      for (let off = 0; off < file.size; off += CHUNK) {
+        const part = file.slice(off, off + CHUNK);
+        const r = await fetch(`/api/admin/upload/chunk?id=${encodeURIComponent(init.id)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: part });
+        if (!r.ok) { const d = await readBody(r); throw new Error(d.error || `فشل رفع الجزء (${r.status})`); }
+        sent += part.size;
+        setPct(Math.min(99, Math.round((sent / file.size) * 100)));
+      }
+      const fin = await post("/api/admin/upload/finish", { id: init.id });
+      setPct(null);
+      setBook({ ...book, [field]: fin.url, ...(field === "pdf" ? { pdf_size: fin.size } : {}) });
+      setMsg(`تم رفع «${file.name}» — ${(file.size / 1048576).toFixed(2)} ميجا`);
+    } catch (e: any) {
+      setPct(null);
+      setMsg(e.message || "فشل الرفع");
+    }
   }
   const s = data.stats;
   return <div className="max-w-6xl mx-auto px-4 py-8">
@@ -41,6 +64,12 @@ export default function Admin() {
       <span>{data.admin.email} ({data.admin.role}) <button className="btn2" onClick={async () => { await post("/api/admin/logout", {}); setData(null); }}>خروج</button></span>
     </div>
     {msg && <p className="card p-3 mt-3">{msg}</p>}
+    {pct !== null && <div className="card p-3 mt-3">
+      <div>جارٍ الرفع… {pct}%</div>
+      <div style={{ height: 8, background: "#EFE7D8", borderRadius: 4, marginTop: 6 }}>
+        <div style={{ height: 8, width: `${pct}%`, background: "#45210B", borderRadius: 4 }} />
+      </div>
+    </div>}
     <div className="flex gap-2 flex-wrap mt-5">{tabs.map(([k, t]) =>
       <button key={k} className={tab === k ? "btn" : "btn2"} onClick={() => setTab(k)}>{t}</button>)}</div>
 
