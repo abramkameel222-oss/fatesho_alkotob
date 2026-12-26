@@ -11,7 +11,21 @@ import crypto from "node:crypto";
 // ---------------------------------------------------------------------------
 
 export const usingSupabaseDb = !!process.env.DATABASE_URL;
-export const usingSupabaseStorage = !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+// رابط مشروع Supabase: أحيانًا SUPABASE_URL بيتسجل فيه رابط قاعدة البيانات بالغلط،
+// فبنجيب اسم المشروع من أي مكان متاح (الرابط نفسه، أو NEXT_PUBLIC_SUPABASE_URL، أو DATABASE_URL).
+export function supabaseBase(): string | null {
+  const clean = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const pub = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(clean) && !/\/storage\/v1/i.test(clean)) return clean;
+  const patterns = [clean, pub, process.env.DATABASE_URL || ""];
+  for (const raw of patterns) {
+    const m = raw.match(/([a-z0-9]{20})\.supabase\.(co|in)/i);
+    if (m) return `https://${m[1]}.supabase.${m[2]}`;
+  }
+  if (/^https?:\/\//i.test(pub)) return pub;
+  return null;
+}
+export const usingSupabaseStorage = !!(supabaseBase() && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 export function hashPassword(pw: string) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -287,7 +301,7 @@ export async function track(type: string, bookId: number | null, visitor: string
 export async function storeFile(kind: string, name: string, buf: Buffer, contentType: string): Promise<string> {
   if (usingSupabaseStorage) {
     const bucket = kind === "cover" ? "covers" : "book-files";
-    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const base = supabaseBase()!;
     const res = await fetch(`${base}/storage/v1/object/${bucket}/${name}`, {
       method: "POST",
       headers: {
