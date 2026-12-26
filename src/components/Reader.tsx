@@ -11,7 +11,12 @@ export default function Reader({ slug, title, pdf, bookId }: { slug: string; tit
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-        const doc = await pdfjs.getDocument({ url: pdf }).promise;
+        const doc = await pdfjs.getDocument({
+          url: pdf,
+          cMapUrl: "/pdfjs/cmaps/",
+          cMapPacked: true,
+          standardFontDataUrl: "/pdfjs/standard_fonts/",
+        }).promise;
         docRef.current = doc; setTotal(doc.numPages);
         const prog = JSON.parse(localStorage.getItem("reading-progress") || "{}");
         setPage(Math.min(prog[slug]?.page || 1, doc.numPages));
