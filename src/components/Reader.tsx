@@ -42,9 +42,9 @@ export default function Reader({ slug, title, pdf, bookId }: { slug: string; tit
     }
     setMsg("لم نجد النص. قد يكون الملف ممسوحًا ضوئيًا ويحتاج OCR.");
   }
-  return <div className={dark ? "bg-[#14100d] text-[#EDE3D2] min-h-screen" : ""}>
+  return <div className={dark ? "bg-[#14100d] text-[#F0E3CC] min-h-screen" : ""}>
     <div className="max-w-5xl mx-auto px-4 py-6">
-      <h1 className="text-2xl font-bold mb-4" style={dark ? { color: "#EDE3D2" } : {}}>{title}</h1>
+      <h1 className="text-2xl font-bold mb-4" style={dark ? { color: "#F0E3CC" } : {}}>{title}</h1>
       <div className="flex gap-2 flex-wrap items-center mb-4">
         <button className="btn2" onClick={() => setPage(Math.max(1, page - 1))}>السابق</button>
         <span>صفحة <input style={{ width: 70, display: "inline-block" }} type="number" value={page} min={1} max={total || 1}

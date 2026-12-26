@@ -1,29 +1,39 @@
 import Link from "next/link";
 import { one, q, getBooks } from "@/lib/db";
 import { BookGrid } from "@/components/BookCard";
-import { SearchBox, ContinueReading } from "@/components/ui";
+import { ContinueReading } from "@/components/ui";
 export const dynamic = "force-dynamic";
 export default async function Home() {
-  const sections = await q("SELECT * FROM homepage_sections WHERE visible=1 ORDER BY sort") as any[];
-  const cats = await q("SELECT c.*, COUNT(bc.book_id) n FROM categories c LEFT JOIN book_categories bc ON bc.category_id=c.id LEFT JOIN books b ON b.id=bc.book_id AND b.status='published' WHERE c.archived=0 AND c.parent_id IS NULL GROUP BY c.id ORDER BY c.sort") as any[];
-  const quote = await one("SELECT * FROM quotes WHERE active=1 AND (show_date='' OR show_date=date('now')) ORDER BY show_date DESC, id DESC LIMIT 1") as any;
-  const ad = await one("SELECT * FROM ad_placements WHERE position='home' AND visible=1 AND code<>''") as any;
+  // كل الاستعلامات المتوازية في وقت واحد، وكل الكتب المنشورة بجلب واحد
+  // (كانت 8 نداءات getBooks × 3 استعلامات لكل كتاب = ~72 استعلامًا متسلسلًا).
+  const [sections, cats, quote, ad, allBooks] = await Promise.all([
+    q("SELECT * FROM homepage_sections WHERE visible=1 ORDER BY sort"),
+    q("SELECT c.*, COUNT(bc.book_id) n FROM categories c LEFT JOIN book_categories bc ON bc.category_id=c.id LEFT JOIN books b ON b.id=bc.book_id AND b.status='published' WHERE c.archived=0 AND c.parent_id IS NULL GROUP BY c.id ORDER BY c.sort"),
+    one("SELECT * FROM quotes WHERE active=1 AND (show_date='' OR show_date=date('now')) ORDER BY show_date DESC, id DESC LIMIT 1"),
+    one("SELECT * FROM ad_placements WHERE position='home' AND visible=1 AND code<>''"),
+    getBooks("status='published'", [], "created_at DESC", 1000),
+  ]) as [any[], any[], any, any, any[]];
+  const pick = (filter: ((b: any) => boolean) | null, sort: ((a: any, b: any) => number) | "random" | null, limit: number) => {
+    let list = filter ? allBooks.filter(filter) : allBooks.slice();
+    if (sort === "random") list.sort(() => Math.random() - 0.5);
+    else if (sort) list.sort(sort);
+    return list.slice(0, limit);
+  };
   const data: Record<string, any[]> = {
-    book_of_day: await getBooks("status='published' AND book_of_day=1", [], "created_at DESC", 4),
-    latest: await getBooks("status='published'", [], "created_at DESC", 8),
-    most_read: await getBooks("status='published'", [], "reads DESC", 8),
-    most_downloaded: await getBooks("status='published'", [], "downloads DESC", 8),
-    selected: await getBooks("status='published'", [], "RANDOM()", 4),
-    editors: await getBooks("status='published' AND editors_pick=1", [], "created_at DESC", 8),
-    worth: await getBooks("status='published'", [], "views DESC", 4),
-    featured: await getBooks("status='published' AND featured=1", [], "created_at DESC", 8),
+    book_of_day: pick(b => !!b.book_of_day, null, 4),
+    latest: pick(null, null, 8),
+    most_read: pick(null, (a, b) => b.reads - a.reads, 8),
+    most_downloaded: pick(null, (a, b) => b.downloads - a.downloads, 8),
+    selected: pick(null, "random", 4),
+    editors: pick(b => !!b.editors_pick, null, 8),
+    worth: pick(null, (a, b) => b.views - a.views, 4),
+    featured: pick(b => !!b.featured, null, 8),
   };
   return <div>
-    <section className="bg-gradient-to-l from-[#4A2E1F] to-[#1F3864] text-[#FBF6EC]">
-      <div className="max-w-6xl mx-auto px-4 py-14 text-center">
-        <h1 className="text-4xl md:text-5xl font-bold text-[#FBF6EC]">فتشوا الكتب</h1>
-        <p className="mt-3 text-lg">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
-        <div className="max-w-xl mx-auto mt-6 text-black"><SearchBox big /></div>
+    <section className="hero">
+      <div className="max-w-6xl mx-auto px-4">
+        <h1 className="hero-title">كل كتاب يستحق أن يُقرأ..</h1>
+        <p className="hero-desc">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
       </div>
     </section>
     <ContinueReading />
