@@ -321,10 +321,10 @@ export async function storeFile(kind: string, name: string, buf: Buffer, content
       body: new Uint8Array(buf),
     });
     if (!res.ok) {
-      // مفتاح التخزين غير صالح؟ نحفظ الملف في قاعدة البيانات حتى لا يتوقف الرفع
-      const err = (await res.text()).slice(0, 200);
-      if (res.status === 401 || res.status === 403) return storeFileDb(name, buf, contentType);
-      throw new Error("فشل الرفع إلى Supabase Storage: " + err);
+      // تخزين Supabase مش شغال (مفتاح غير صالح أو حاوية غير موجودة)؟ نحفظ في قاعدة البيانات
+      // بدل ما يتوقف الرفع بالكامل.
+      await res.text().catch(() => "");
+      return storeFileDb(name, buf, contentType);
     }
     return `${base}/storage/v1/object/public/${bucket}/${name}`;
   }
