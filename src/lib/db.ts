@@ -131,6 +131,7 @@ CREATE TABLE IF NOT EXISTS ad_placements(id INTEGER PRIMARY KEY, position TEXT U
 CREATE TABLE IF NOT EXISTS contact_messages(id INTEGER PRIMARY KEY, name TEXT, email TEXT, subject TEXT, message TEXT, status TEXT DEFAULT 'new', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS analytics_events(id INTEGER PRIMARY KEY, type TEXT, book_id INTEGER, category_id INTEGER, visitor_hash TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS audit_logs(id INTEGER PRIMARY KEY, admin_email TEXT, action TEXT, details TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS book_files(id TEXT PRIMARY KEY, name TEXT, mime TEXT, size INTEGER, data BLOB);
 CREATE INDEX IF NOT EXISTS idx_books_status ON books(status);
 CREATE INDEX IF NOT EXISTS idx_books_title ON books(title);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events(type, created_at);
@@ -139,6 +140,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events(type, created_at)
 // نفس المخطط بصيغة PostgreSQL (يطابق ملف fatteshou-supabase-schema.sql)
 const SCHEMA_PG = SCHEMA_SQLITE
   .replace(/INTEGER PRIMARY KEY/g, "BIGSERIAL PRIMARY KEY")
+  .replace(/\bBLOB\b/g, "BYTEA")
   .replace(/created_at TEXT DEFAULT CURRENT_TIMESTAMP/g, "created_at TIMESTAMPTZ DEFAULT now()")
   .replace(/updated_at TEXT DEFAULT CURRENT_TIMESTAMP/g, "updated_at TIMESTAMPTZ DEFAULT now()");
 
@@ -153,6 +155,8 @@ async function init() {
   // ثم التصنيفات ثم الأدوار ثم الأقسام ثم الإعلانات ثم الصفحات ثم عينات الكتب).
   let ready = false;
   try { await rawQuery("SELECT 1 FROM books LIMIT 1"); ready = true; } catch { ready = false; }
+  // جدول ملفات الكتب مطلوب دائمًا (يُنشأ مرة واحدة فقط)
+  try { await rawQuery(`CREATE TABLE IF NOT EXISTS book_files(id TEXT PRIMARY KEY, name TEXT, mime TEXT, size INTEGER, data ${usingSupabaseDb ? "BYTEA" : "BLOB"})`); } catch {}
   if (!ready) {
     if (usingSupabaseDb) {
       // كل عبارات المخطط في دفعة واحدة بدل استعلام لكل جملة
@@ -298,6 +302,11 @@ export async function track(type: string, bookId: number | null, visitor: string
 // تخزين الملفات: Supabase Storage عند وجود SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
 // (مفتاح service role على السيرفر فقط — لا يصل للمتصفح أبدًا)، وإلا محليًا.
 // ---------------------------------------------------------------------------
+export async function storeFileDb(name: string, buf: Buffer, contentType: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await run("INSERT INTO book_files(id,name,mime,size,data) VALUES(?,?,?,?,?)", [id, name, contentType, buf.length, buf]);
+  return `/api/files/db/${id}`;
+}
 export async function storeFile(kind: string, name: string, buf: Buffer, contentType: string): Promise<string> {
   if (usingSupabaseStorage) {
     const bucket = kind === "cover" ? "covers" : "book-files";
@@ -311,9 +320,15 @@ export async function storeFile(kind: string, name: string, buf: Buffer, content
       },
       body: new Uint8Array(buf),
     });
-    if (!res.ok) throw new Error("فشل الرفع إلى Supabase Storage: " + (await res.text()).slice(0, 200));
+    if (!res.ok) {
+      // مفتاح التخزين غير صالح؟ نحفظ الملف في قاعدة البيانات حتى لا يتوقف الرفع
+      const err = (await res.text()).slice(0, 200);
+      if (res.status === 401 || res.status === 403) return storeFileDb(name, buf, contentType);
+      throw new Error("فشل الرفع إلى Supabase Storage: " + err);
+    }
     return `${base}/storage/v1/object/public/${bucket}/${name}`;
   }
+  if (process.env.VERCEL) return storeFileDb(name, buf, contentType); // بلا قرص دائم على Vercel
   const dir = path.join(process.cwd(), "data", "uploads");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, name), buf);
