@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 export function FavoriteButton({ slug }: { slug: string }) {
   const [fav, setFav] = useState(false);
   useEffect(() => { setFav((JSON.parse(localStorage.getItem("favorites") || "[]") as string[]).includes(slug)); }, [slug]);
@@ -49,18 +51,25 @@ export function ReportForm({ bookId }: { bookId?: number }) {
     <button className="btn">إرسال البلاغ</button>{msg && <p>{msg}</p>}
   </form>;
 }
-export function SearchBox({ big }: { big?: boolean }) {
+export function SearchBox({ big, withButton }: { big?: boolean; withButton?: boolean }) {
   const [q, setQ] = useState(""); const [sug, setSug] = useState<any[]>([]);
   useEffect(() => {
     if (q.length < 2) { setSug([]); return; }
     const t = setTimeout(() => fetch("/api/suggest?q=" + encodeURIComponent(q)).then(r => r.json()).then(setSug).catch(() => {}), 250);
     return () => clearTimeout(t);
   }, [q]);
+  const field = <input name="q" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث عن كتاب، مؤلف، أو تصنيف…"
+    className={withButton ? "min-w-0 flex-1 border-0 bg-transparent px-[18px] text-[14.5px] outline-none" : (big ? "text-lg py-3" : "")} />;
+  const menu = sug.length > 0 && <div className="absolute z-20 mt-1 w-full rounded-xl border bg-white shadow">
+    {sug.map((b: any) => <a key={b.id} href={`/book/${b.slug}`} className="block px-3 py-2 hover:bg-[#FFFDF7]">{b.title} — {b.author_name}</a>)}
+  </div>;
+  if (!withButton) return <form action="/search" className="relative w-full">{field}{menu}</form>;
   return <form action="/search" className="relative w-full">
-    <input name="q" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث عن كتاب أو مؤلف…" className={big ? "text-lg py-3" : ""} />
-    {sug.length > 0 && <div className="absolute z-20 bg-white border rounded-xl w-full mt-1 shadow">
-      {sug.map((b: any) => <a key={b.id} href={`/book/${b.slug}`} className="block px-3 py-2 hover:bg-[#FBF6EC]">{b.title} — {b.author_name}</a>)}
-    </div>}
+    <div className="flex h-[52px] items-center overflow-hidden rounded-[14px] border border-[#E3D4B8] bg-white shadow-[0_2px_10px_rgba(122,91,65,0.07)] max-[820px]:h-11">
+      {field}
+      <button type="submit" className="h-full shrink-0 border-0 bg-gradient-to-b from-[#D8BB86] to-[#C9A96A] px-6 text-[14px] font-bold text-[#3A2A16] max-[820px]:px-4 max-[820px]:text-[12.5px]">بحث</button>
+    </div>
+    {menu}
   </form>;
 }
 export function ContinueReading() {
@@ -72,4 +81,15 @@ export function ContinueReading() {
   if (!items.length) return null;
   return <section className="max-w-6xl mx-auto px-4 mt-8"><h2 className="text-2xl font-bold mb-3">استكمل القراءة</h2>
     <div className="flex gap-3 flex-wrap">{items.map(i => <a key={i.slug} className="card p-3" href={`/read/${i.slug}`}>{i.title || i.slug} — صفحة {i.page}</a>)}</div></section>;
+}
+
+const NAV_LINKS: [string, string][] = [["/", "الرئيسية"], ["/books", "جميع الكتب"], ["/categories", "التصنيفات"], ["/favorites", "المفضلة"], ["/about", "من نحن"], ["/contact", "اتصل بنا"]];
+
+export function SiteNav() {
+  const path = usePathname() || "/";
+  return <nav className="site-nav"><div className="in">
+    {NAV_LINKS.map(([href, label]) => (
+      <Link key={href} href={href} className={path === href ? "on" : ""}>{label}</Link>
+    ))}
+  </div></nav>;
 }

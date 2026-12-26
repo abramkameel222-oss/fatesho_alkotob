@@ -3,9 +3,9 @@ export default function BookCard({ book }: { book: any }) {
   return <div className="card p-3 flex flex-col gap-2">
     <Link href={`/book/${book.slug}`}>
       {book.cover ? <img src={book.cover} alt={book.title} loading="lazy" decoding="async" width={400} height={560} className="w-full h-56 object-cover rounded-xl" />
-        : <div className="w-full h-56 rounded-xl bg-[#1F3864] text-[#FBF6EC] flex items-center justify-center text-xl p-4 text-center">{book.title}</div>}
+        : <div className="w-full h-56 rounded-xl bg-[#45210B] text-[#FFFDF7] flex items-center justify-center text-xl p-4 text-center">{book.title}</div>}
     </Link>
-    <Link href={`/book/${book.slug}`} className="font-bold text-[#1F3864]">{book.title}</Link>
+    <Link href={`/book/${book.slug}`} className="font-bold text-[#45210B]">{book.title}</Link>
     <div className="text-sm text-[#6b5844]">{book.author_name}</div>
     <div className="text-sm">{book.rating ? `★ ${book.rating}` : "بدون تقييم بعد"} · 👁 {book.reads} · ⬇ {book.downloads}</div>
     <div className="mt-auto flex gap-2">

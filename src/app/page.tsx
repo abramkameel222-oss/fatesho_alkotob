@@ -30,9 +30,9 @@ export default async function Home() {
     featured: pick(b => !!b.featured, null, 8),
   };
   return <div>
-    <section className="bg-gradient-to-l from-[#4A2E1F] to-[#1F3864] text-[#FBF6EC]">
+    <section className="bg-gradient-to-l from-[#45210B] to-[#45210B] text-[#FFFDF7]">
       <div className="max-w-6xl mx-auto px-4 py-14 text-center">
-        <h1 className="text-4xl md:text-5xl font-bold text-[#FBF6EC]">فتشوا الكتب</h1>
+        <h1 className="text-4xl md:text-5xl font-bold text-[#FFFDF7]">فتشوا الكتب</h1>
         <p className="mt-3 text-lg">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
         <div className="max-w-xl mx-auto mt-6 text-black"><SearchBox big /></div>
       </div>
