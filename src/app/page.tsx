@@ -33,7 +33,6 @@ export default async function Home() {
     <section className="hero">
       <div className="max-w-6xl mx-auto px-4">
         <h1 className="hero-title">كل كتاب يستحق أن يُقرأ..</h1>
-        <p className="hero-sub">في مكان واحد</p>
         <p className="hero-desc">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
       </div>
     </section>
