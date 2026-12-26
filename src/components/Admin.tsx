@@ -119,8 +119,9 @@ export default function Admin() {
       {importResult && <pre className="bg-white p-4 rounded-xl overflow-auto" dir="ltr">{JSON.stringify(importResult, null, 2)}</pre>}
     </div>}
 
-    {tab === "messages" && <div className="mt-6 space-y-3">{data.messages.map((m: any) =>
-      <div key={m.id} className="card p-4"><b>{m.subject}</b> — {m.name} ({m.email})<p>{m.message}</p></div>)}</div>}
+    {tab === "messages" && <table className="mt-6"><thead><tr><th>الموضوع</th><th>الاسم</th><th>البريد</th><th>الرسالة</th><th>الوقت</th></tr></thead>
+      <tbody>{(data.messages || []).length ? (data.messages || []).map((m: any) => <tr key={m.id}><td>{m.subject || "—"}</td><td>{m.name}</td><td>{m.email}</td><td>{m.message}</td><td>{m.created_at}</td></tr>)
+        : <tr><td colSpan={5}>لا توجد رسائل</td></tr>}</tbody></table>}
     {tab === "admins" && <div className="mt-6 space-y-4">
       <table><thead><tr><th>البريد</th><th>الاسم</th><th>الدور</th></tr></thead>
       <tbody>{data.admins.map((a: any) => <tr key={a.id}><td>{a.email}</td><td>{a.name}</td><td>{a.role}</td></tr>)}</tbody></table>

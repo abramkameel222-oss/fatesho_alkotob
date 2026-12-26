@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<any> }) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <script dangerouslySetInnerHTML={{ __html: `fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'view',bookId:${book.id}})})` }} />
     <div className="grid md:grid-cols-[300px_1fr] gap-8">
-      <div>{book.cover && <img src={book.cover} alt={book.title} className="w-full rounded-2xl shadow" />}</div>
+      <div>{book.cover && <img src={book.cover} alt={book.title} width={600} height={900} decoding="async" className="w-full rounded-2xl shadow" />}</div>
       <div>
         <h1 className="text-3xl font-bold">{book.title}</h1>
         <p className="text-lg mt-1">المؤلف: {book.author_name}</p>

@@ -2,7 +2,7 @@ import Link from "next/link";
 export default function BookCard({ book }: { book: any }) {
   return <div className="card p-3 flex flex-col gap-2">
     <Link href={`/book/${book.slug}`}>
-      {book.cover ? <img src={book.cover} alt={book.title} loading="lazy" className="w-full h-56 object-cover rounded-xl" />
+      {book.cover ? <img src={book.cover} alt={book.title} loading="lazy" decoding="async" width={400} height={560} className="w-full h-56 object-cover rounded-xl" />
         : <div className="w-full h-56 rounded-xl bg-[#1F3864] text-[#FBF6EC] flex items-center justify-center text-xl p-4 text-center">{book.title}</div>}
     </Link>
     <Link href={`/book/${book.slug}`} className="font-bold text-[#1F3864]">{book.title}</Link>
