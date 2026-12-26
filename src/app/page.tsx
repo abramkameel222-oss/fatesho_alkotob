@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { one, q, getBooks } from "@/lib/db";
 import { BookGrid } from "@/components/BookCard";
-import { SearchBox, ContinueReading } from "@/components/ui";
+import { ContinueReading } from "@/components/ui";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   // كل الاستعلامات المتوازية في وقت واحد، وكل الكتب المنشورة بجلب واحد
@@ -30,11 +30,11 @@ export default async function Home() {
     featured: pick(b => !!b.featured, null, 8),
   };
   return <div>
-    <section className="bg-gradient-to-l from-[#45210B] to-[#45210B] text-[#FFFDF7]">
-      <div className="max-w-6xl mx-auto px-4 py-14 text-center">
-        <h1 className="text-4xl md:text-5xl font-bold text-[#FFFDF7]">فتشوا الكتب</h1>
-        <p className="mt-3 text-lg">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
-        <div className="max-w-xl mx-auto mt-6 text-black"><SearchBox big /></div>
+    <section className="hero">
+      <div className="max-w-6xl mx-auto px-4">
+        <h1 className="hero-title">كل كتاب يستحق أن يُقرأ..</h1>
+        <p className="hero-sub">في مكان واحد</p>
+        <p className="hero-desc">مكتبتك العربية لاكتشاف المعرفة والقراءة — تصفح، ابحث، اقرأ وحمّل.</p>
       </div>
     </section>
     <ContinueReading />
