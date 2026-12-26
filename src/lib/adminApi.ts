@@ -10,12 +10,20 @@ export async function handleAdmin(req: Request, resource: string) {
     if (resource === "books") {
       if (action === "delete") { await run("DELETE FROM books WHERE id=?", [b.id]); }
       else {
-        if (b.status === "published" && (!b.source || !b.license || b.rights_status !== "approved"))
+        const hasPdf = typeof b.pdf === "string" ? b.pdf.trim() !== "" : !!b.pdf;
+        if (b.status === "published" && hasPdf && (!b.source || !b.license || b.rights_status !== "approved"))
           return Response.json({ error: "لا يمكن النشر دون مصدر وترخيص واعتماد حقوق" }, { status: 400 });
         if (b.author_name) await run("INSERT OR IGNORE INTO authors(name) VALUES(?)", [b.author_name]);
         const authorId = b.author_name ? (await one("SELECT id FROM authors WHERE name=?", [b.author_name]) as any).id : null;
         const fields = ["title","author_name","short_desc","description","cover","pdf","pdf_size","pages","language","publisher","year","status","source","rights_owner","license","source_url","rights_proof","rights_status","featured","editors_pick","book_of_day","comments_enabled"];
-        const vals = fields.map(f => b[f] ?? (["featured","editors_pick","book_of_day"].includes(f) ? 0 : f === "comments_enabled" ? 1 : f === "status" ? "draft" : f === "language" ? "العربية" : ""));
+        const numericFields = ["pdf_size", "pages", "year"];
+        const vals = fields.map(f => {
+          const v = b[f];
+          if (numericFields.includes(f)) return v === "" || v === null || v === undefined ? null : Number(v);
+          if (["featured", "editors_pick", "book_of_day"].includes(f)) return v === "" || v === null || v === undefined ? 0 : Number(v);
+          if (f === "comments_enabled") return v === "" || v === null || v === undefined ? 1 : Number(v);
+          return v ?? (f === "status" ? "draft" : f === "language" ? "العربية" : "");
+        });
         let id = b.id;
         if (id) {
           await run(`UPDATE books SET ${fields.map(f => f + "=?").join(",")},author_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`, [...vals, authorId, id]);
